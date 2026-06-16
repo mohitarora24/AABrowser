@@ -26,7 +26,15 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.topAppBar.setNavigationOnClickListener { finish() }
         binding.settingsContentRoot.addView(
-            SettingsViews.createSettingsActivityView(this)
+            SettingsViews.createSettingsActivityView(
+                this,
+                callbacks = SettingsCallbacks(
+                    onPassengerModeChanged = {
+                        // Passenger mode changed - no special action needed
+                        // The CarAppService will check this value when needed
+                    }
+                )
+            )
         )
     }
 }

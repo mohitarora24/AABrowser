@@ -49,7 +49,8 @@ data class SettingsCallbacks(
     val onInAppControlsChanged: () -> Unit = {},
     val onPickStartPageBackground: (() -> Unit)? = null,
     val onClearStartPageBackground: (() -> Unit)? = null,
-    val onSponsorsVisibilityChanged: () -> Unit = {}
+    val onSponsorsVisibilityChanged: () -> Unit = {},
+    val onPassengerModeChanged: () -> Unit = {}
 )
 
 object SettingsViews {
@@ -176,7 +177,7 @@ object SettingsViews {
                 isClickable = true
                 isFocusable = true
                 setPadding(dp(12), dp(12), dp(12), dp(12))
-                
+
                 val rippleColor = ColorStateList.valueOf(
                     androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfaceColorVal, 30)
                 )
@@ -191,7 +192,7 @@ object SettingsViews {
                     setColor(Color.WHITE)
                 }
                 background = android.graphics.drawable.RippleDrawable(rippleColor, contentBg, maskBg)
-                
+
                 setOnClickListener { onClick() }
 
                 addView(ImageView(context).apply {
@@ -250,7 +251,7 @@ object SettingsViews {
                 isClickable = isEnabledValue
                 isFocusable = isEnabledValue
                 setPadding(dp(12), dp(12), dp(12), dp(12))
-                
+
                 if (isEnabledValue) {
                     val rippleColor = ColorStateList.valueOf(
                         androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfaceColorVal, 30)
@@ -754,7 +755,7 @@ object SettingsViews {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(4))
-            
+
             addView(ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) }
                 setImageResource(R.drawable.kid_star_24px)
@@ -790,7 +791,7 @@ object SettingsViews {
         } else {
             context.getString(R.string.settings_start_page_background_custom)
         }
-        
+
         startPageInner.addView(TextView(context).apply {
             text = "Background Image"
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
@@ -798,7 +799,7 @@ object SettingsViews {
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(12), 0, dp(2))
         })
-        
+
         startPageInner.addView(TextView(context).apply {
             text = bgStatusText
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
@@ -995,6 +996,15 @@ object SettingsViews {
         hideSwitch = hideSponsorsRow.getChildAt(2) as? SwitchMaterial
         sponsorsListInner.addView(hideSponsorsRow)
 
+        // Passenger Mode Switch Listener
+        var passengerModeSwitch: SwitchMaterial? = null
+        passengerModeSwitch = passengerModeRow.getChildAt(2) as? SwitchMaterial
+        passengerModeSwitch?.setOnCheckedChangeListener { _, isChecked ->
+            BrowserPreferences.setPassengerModeEnabled(context, isChecked)
+            callbacks.onPassengerModeChanged()
+        }
+        passengerModeInner.addView(passengerModeRow)
+
         sponsorsListCard.addView(sponsorsListInner)
         container.addView(sponsorsListCard)
 
@@ -1051,6 +1061,28 @@ object SettingsViews {
         licenseInner.addView(viewOssLicensesButton)
         licenseCard.addView(licenseInner)
         container.addView(licenseCard)
+
+        // Passenger Mode Card
+        val passengerModeCard = createStyledCard()
+        val passengerModeInner = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        passengerModeInner.addView(createSectionTitle(context.getString(R.string.settings_passenger_mode_title), R.drawable.volunteer_activism_24px, bottomPaddingDp = 4))
+        passengerModeInner.addView(TextView(context).apply {
+            text = context.getString(R.string.settings_passenger_mode_description)
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+            setTextColor(onSurfaceColor)
+            setPadding(0, 0, 0, dp(8))
+        })
+        val passengerModeRow = createSettingSwitchRow(
+            context.getString(R.string.settings_passenger_mode_enabled),
+            context.getString(R.string.settings_passenger_mode_enabled_description),
+            BrowserPreferences.getPassengerModeEnabled(context)
+        )
+        passengerModeInner.addView(passengerModeRow)
+        passengerModeCard.addView(passengerModeInner)
+        container.addView(passengerModeCard)
 
         backBtn.setOnClickListener { callbacks.onClose() }
 
