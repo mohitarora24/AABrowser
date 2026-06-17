@@ -1,9 +1,8 @@
 package com.kododake.aabrowser.car
 
-import android.content.Context
-import android.content.Intent
 import androidx.car.app.CarAppService
 import androidx.car.app.Session
+import androidx.car.app.validation.HostValidator
 
 /**
  * CarAppService for Android Auto integration.
@@ -11,7 +10,11 @@ import androidx.car.app.Session
  * It handles driving state changes and delegates to MainActivity for passenger mode.
  */
 class CarAppService : CarAppService() {
-    override fun onCreateSession(screenManager: androidx.car.app.screen.ScreenManager): Session {
-        return CarSession(this, screenManager)
+    override fun createHostValidator(): HostValidator {
+        return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+    }
+
+    override fun onCreateSession(): Session {
+        return CarSession()
     }
 }

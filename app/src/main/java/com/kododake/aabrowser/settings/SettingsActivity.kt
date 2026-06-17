@@ -28,12 +28,10 @@ class SettingsActivity : AppCompatActivity() {
         binding.settingsContentRoot.addView(
             SettingsViews.createSettingsActivityView(
                 this,
-                callbacks = SettingsCallbacks(
-                    onPassengerModeChanged = {
-                        // Passenger mode changed - no special action needed
-                        // The CarAppService will check this value when needed
-                    }
-                )
+                onPassengerModeChanged = {
+                    // Passenger mode changed - no special action needed
+                    // The CarAppService will check this value when needed
+                }
             )
         )
     }

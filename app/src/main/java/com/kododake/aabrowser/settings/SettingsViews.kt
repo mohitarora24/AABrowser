@@ -996,14 +996,6 @@ object SettingsViews {
         hideSwitch = hideSponsorsRow.getChildAt(2) as? SwitchMaterial
         sponsorsListInner.addView(hideSponsorsRow)
 
-        // Passenger Mode Switch Listener
-        var passengerModeSwitch: SwitchMaterial? = null
-        passengerModeSwitch = passengerModeRow.getChildAt(2) as? SwitchMaterial
-        passengerModeSwitch?.setOnCheckedChangeListener { _, isChecked ->
-            BrowserPreferences.setPassengerModeEnabled(context, isChecked)
-            callbacks.onPassengerModeChanged()
-        }
-        passengerModeInner.addView(passengerModeRow)
 
         sponsorsListCard.addView(sponsorsListInner)
         container.addView(sponsorsListCard)
@@ -1078,8 +1070,12 @@ object SettingsViews {
         val passengerModeRow = createSettingSwitchRow(
             context.getString(R.string.settings_passenger_mode_enabled),
             context.getString(R.string.settings_passenger_mode_enabled_description),
+            R.drawable.volunteer_activism_24px,
             BrowserPreferences.getPassengerModeEnabled(context)
-        )
+        ) { isChecked ->
+            BrowserPreferences.setPassengerModeEnabled(context, isChecked)
+            callbacks.onPassengerModeChanged()
+        }
         passengerModeInner.addView(passengerModeRow)
         passengerModeCard.addView(passengerModeInner)
         container.addView(passengerModeCard)
@@ -1169,7 +1165,10 @@ object SettingsViews {
         return container
     }
 
-    fun createSettingsActivityView(context: Context): View = createSettingsContent(
+    fun createSettingsActivityView(
+        context: Context,
+        onPassengerModeChanged: () -> Unit = {}
+    ): View = createSettingsContent(
         context = context,
         includeDragHandle = false,
         callbacks = SettingsCallbacks(
@@ -1177,7 +1176,8 @@ object SettingsViews {
             onThemeChanged = { (context as? android.app.Activity)?.recreate() },
             onPageDarkeningChanged = { (context as? android.app.Activity)?.recreate() },
             onScaleChanged = { (context as? android.app.Activity)?.recreate() },
-            onHomePageChanged = { (context as? android.app.Activity)?.recreate() }
+            onHomePageChanged = { (context as? android.app.Activity)?.recreate() },
+            onPassengerModeChanged = onPassengerModeChanged
         )
     )
 }
