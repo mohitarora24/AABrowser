@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.car.app.CarContext
+import androidx.car.app.CarContext.DRIVE_STATE_DRIVING
+import androidx.car.app.CarContext.DRIVE_STATE_PARKED
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.model.*
@@ -20,8 +22,18 @@ import com.kododake.aabrowser.data.BrowserPreferences
  * Returns the MainCarScreen which manages the UI and passenger mode logic.
  */
 class CarSession : Session() {
+    private val TAG = "CarSession"
+
     override fun onCreateScreen(intent: Intent): Screen {
         return MainCarScreen(carContext)
+    }
+
+    override fun onDriveStateUpdated(driveState: Int) {
+        super.onDriveStateUpdated(driveState)
+        Log.d(TAG, "Drive state updated: $driveState")
+        
+        // The app is distraction-optimized and can handle driving state
+        // The actual behavior is handled in MainCarScreen.onGetTemplate()
     }
 }
 
@@ -40,6 +52,9 @@ class MainCarScreen(carContext: CarContext) : Screen(carContext) {
 
         val prefs = BrowserPreferences
         val isPassengerModeEnabled = prefs.getPassengerModeEnabled(carContext)
+        val driveState = carContext.driveState
+        
+        Log.d(TAG, "Drive state: $driveState, Passenger mode enabled: $isPassengerModeEnabled")
         
         // If passenger mode is enabled and passenger is detected, we can launch MainActivity on the phone.
         // Note: This launches the activity on the PHONE, not on the car screen.
@@ -47,19 +62,34 @@ class MainCarScreen(carContext: CarContext) : Screen(carContext) {
             launchMainActivity()
         }
 
-        val row = Row.Builder()
-            .setTitle("AABrowser")
-            .addText("Android Auto Browser")
-            .setImage(
-                CarIcon.Builder(
-                    IconCompat.createWithResource(carContext, R.drawable.computer_24)
-                ).build()
-            )
-            .setOnClickListener {
-                Log.d(TAG, "Item clicked - launching MainActivity")
-                launchMainActivity()
-            }
-            .build()
+        // Show appropriate UI based on driving state
+        val row = if (driveState == DRIVE_STATE_DRIVING && !isPassengerModeEnabled) {
+            // Driver mode - show warning
+            Row.Builder()
+                .setTitle("Passenger Mode Required")
+                .addText("This app is designed for passenger use only. Please ensure you are not driving before using this app.")
+                .setImage(
+                    CarIcon.Builder(
+                        IconCompat.createWithResource(carContext, R.drawable.ic_warning_red)
+                    ).build()
+                )
+                .build()
+        } else {
+            // Passenger mode or parked - show normal UI
+            Row.Builder()
+                .setTitle("AABrowser")
+                .addText("Android Auto Browser")
+                .setImage(
+                    CarIcon.Builder(
+                        IconCompat.createWithResource(carContext, R.drawable.computer_24)
+                    ).build()
+                )
+                .setOnClickListener {
+                    Log.d(TAG, "Item clicked - launching MainActivity")
+                    launchMainActivity()
+                }
+                .build()
+        }
 
         val pane = Pane.Builder()
             .addRow(row)
@@ -69,6 +99,14 @@ class MainCarScreen(carContext: CarContext) : Screen(carContext) {
             .setTitle("AABrowser")
             .setHeaderAction(Action.APP_ICON)
             .build()
+    }
+
+    private fun launchMainActivity() {
+        val intent = Intent(carContext, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra("launched_from_car", true)
+        }
+        carContext.startActivity(intent)
     }
 
     /**
@@ -104,35 +142,5 @@ class MainCarScreen(carContext: CarContext) : Screen(carContext) {
             putExtra("launched_from_car", true)
         }
         carContext.startActivity(intent)
-    }
-}
-
-/**
- * DriverWarningScreen - Shows a warning when driver mode is active
- */
-class DriverWarningScreen(
-    carContext: CarContext,
-    private val title: String,
-    private val message: String
-) : Screen(carContext) {
-
-    override fun onGetTemplate(): Template {
-        val row = Row.Builder()
-            .setTitle(message)
-            .setImage(
-                CarIcon.Builder(
-                    IconCompat.createWithResource(carContext, R.drawable.ic_warning_red)
-                ).build()
-            )
-            .build()
-
-        val pane = Pane.Builder()
-            .addRow(row)
-            .build()
-
-        return PaneTemplate.Builder(pane)
-            .setTitle(title)
-            .setHeaderAction(Action.BACK)
-            .build()
     }
 }
